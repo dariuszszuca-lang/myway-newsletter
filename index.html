@@ -845,22 +845,23 @@
                     <h3 class="form-title">Zapisz się na newsletter</h3>
                     <p class="form-subtitle">Każda środa o 12:00 — prosto do Twojej skrzynki</p>
 
-                    <!-- GetResponse Form - Replace ACTION URL with your GetResponse form URL -->
-                    <form action="YOUR_GETRESPONSE_FORM_URL" method="post" accept-charset="utf-8">
+                    <form id="main-form">
                         <div class="form-group">
                             <label class="form-label" for="name">Imię</label>
-                            <input type="text" name="name" id="name" class="form-input" placeholder="Twoje imię" required>
+                            <input type="text" name="name" id="name" class="form-input" placeholder="Twoje imię">
                         </div>
                         <div class="form-group">
                             <label class="form-label" for="email">Email</label>
                             <input type="email" name="email" id="email" class="form-input" placeholder="twoj@email.pl" required>
                         </div>
-                        <button type="submit" class="submit-btn">
-                            Dołączam do newslettera
+                        <button type="submit" class="submit-btn" id="main-submit">
+                            <span class="btn-text">Dołączam do newslettera</span>
+                            <span class="btn-loading" style="display:none;">Zapisuję...</span>
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
                             </svg>
                         </button>
+                        <p class="form-error" id="main-error" style="display:none; color:#ef4444; text-align:center; margin-top:12px; font-size:14px;"></p>
                     </form>
 
                     <p class="form-note">
@@ -989,10 +990,14 @@
                     Jeden mail tygodniowo. Praktyczne wsparcie.
                     Dołącz do społeczności, która rozumie.
                 </p>
-                <form class="cta-form" action="YOUR_GETRESPONSE_FORM_URL" method="post" accept-charset="utf-8">
-                    <input type="email" name="email" class="cta-input" placeholder="Twój adres email" required>
-                    <button type="submit" class="cta-btn">Dołącz teraz</button>
+                <form class="cta-form" id="cta-form">
+                    <input type="email" name="email" id="cta-email" class="cta-input" placeholder="Twój adres email" required>
+                    <button type="submit" class="cta-btn" id="cta-submit">
+                        <span class="btn-text">Dołącz teraz</span>
+                        <span class="btn-loading" style="display:none;">...</span>
+                    </button>
                 </form>
+                <p class="form-error" id="cta-error" style="display:none; color:#fecaca; text-align:center; margin-top:12px; font-size:14px;"></p>
             </div>
         </div>
     </section>
@@ -1023,6 +1028,84 @@
                     behavior: 'smooth'
                 });
             });
+        });
+    </script>
+
+    <!-- Newsletter Subscription -->
+    <script>
+        const API_URL = '/api/subscribe';
+
+        async function subscribe(email, name = '') {
+            const response = await fetch(API_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, name })
+            });
+            return response.json();
+        }
+
+        function setLoading(form, isLoading) {
+            const btn = form.querySelector('button[type="submit"]');
+            const btnText = btn.querySelector('.btn-text');
+            const btnLoading = btn.querySelector('.btn-loading');
+            btn.disabled = isLoading;
+            btnText.style.display = isLoading ? 'none' : 'inline';
+            btnLoading.style.display = isLoading ? 'inline' : 'none';
+        }
+
+        function showError(errorEl, message) {
+            errorEl.textContent = message;
+            errorEl.style.display = 'block';
+            setTimeout(() => { errorEl.style.display = 'none'; }, 5000);
+        }
+
+        // Main form
+        document.getElementById('main-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const form = e.target;
+            const email = form.querySelector('#email').value;
+            const name = form.querySelector('#name').value;
+            const errorEl = document.getElementById('main-error');
+
+            setLoading(form, true);
+            errorEl.style.display = 'none';
+
+            try {
+                const result = await subscribe(email, name);
+                if (result.success) {
+                    window.location.href = '/dziekujemy.html';
+                } else {
+                    showError(errorEl, result.error || 'Coś poszło nie tak. Spróbuj ponownie.');
+                }
+            } catch (err) {
+                showError(errorEl, 'Błąd połączenia. Sprawdź internet i spróbuj ponownie.');
+            } finally {
+                setLoading(form, false);
+            }
+        });
+
+        // CTA form
+        document.getElementById('cta-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const form = e.target;
+            const email = form.querySelector('#cta-email').value;
+            const errorEl = document.getElementById('cta-error');
+
+            setLoading(form, true);
+            errorEl.style.display = 'none';
+
+            try {
+                const result = await subscribe(email);
+                if (result.success) {
+                    window.location.href = '/dziekujemy.html';
+                } else {
+                    showError(errorEl, result.error || 'Coś poszło nie tak. Spróbuj ponownie.');
+                }
+            } catch (err) {
+                showError(errorEl, 'Błąd połączenia. Sprawdź internet i spróbuj ponownie.');
+            } finally {
+                setLoading(form, false);
+            }
         });
     </script>
 </body>
